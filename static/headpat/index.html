@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Head pats · LightClaw</title>
+<style>
+:root{color-scheme:light dark;font:16px system-ui}body{margin:0;display:grid;place-items:center;min-height:100vh}main{width:min(92vw,30rem);text-align:center;padding:1.5rem 0}h1{margin-bottom:.35rem}p{line-height:1.5;margin:0 auto .8rem;max-width:34ch}svg{display:block;width:min(70vw,19rem);margin:1rem auto;touch-action:none;user-select:none}#head{transform-origin:120px 135px}#face-closed{display:none}svg[data-pat] #face-open{display:none}svg[data-pat] #face-closed{display:inline}svg[data-pat] #head{animation:pat 1.35s ease both}#crown{fill:transparent;stroke:currentColor;stroke-width:1;stroke-dasharray:3 5;opacity:.45;pointer-events:none}button{font:inherit;padding:.45rem .75rem}#result{min-height:1.5em;margin-top:.6rem}@keyframes pat{20%,65%{transform:rotate(-5deg) translateY(3px)}}@media(prefers-reduced-motion:reduce){svg[data-pat] #head{animation:none}}
+</style>
+<main>
+<a href="/">LightClaw</a>
+<h1>Head pats</h1>
+<p>Move the pointer back and forth over the dotted area. No clicking needed.</p>
+<svg id="avatar" viewBox="0 0 240 220" role="img" aria-label="A small gray cat">
+<g id="head">
+<path d="M59 99 Q42 74 49 42 Q73 39 98 62 Q120 56 142 62 Q167 39 191 42 Q198 74 181 99 Q191 159 120 167 Q49 159 59 99Z" fill="#9da9bf" stroke="#53647f" stroke-width="4"/>
+<path d="M56 51 Q68 50 83 67 L61 81ZM184 51 Q172 50 157 67 L179 81Z" fill="#deb0bc"/>
+<g id="face-open" fill="#252838"><circle cx="94" cy="116" r="4"/><circle cx="146" cy="116" r="4"/><path d="M114 135 Q120 141 126 135" fill="none" stroke="#252838" stroke-width="3" stroke-linecap="round"/></g>
+<g id="face-closed" fill="none" stroke="#252838" stroke-width="3" stroke-linecap="round"><path d="M86 118 Q94 109 102 118 M138 118 Q146 109 154 118 M110 135 Q120 150 130 135"/><path d="M76 133 h11 m66 0 h11" stroke="#d46181" stroke-width="5"/></g>
+</g>
+<ellipse id="crown" cx="120" cy="88" rx="42" ry="18"/>
+</svg>
+<button id="preview" type="button">Preview reaction</button>
+<p id="result" role="status"></p>
+</main>
+<script type="module" src="demo.mjs"></script>
+</html>

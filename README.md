@@ -38,6 +38,14 @@ experimentation, not for exposing the app to the internet; it is not a security 
 
 Run the smoke test with `python -m unittest discover -s tests -v`.
 
+## Head-pat demo
+
+With LightClaw running, open [the demo](http://127.0.0.1:7730/static/headpat/index.html).
+Rub the dotted area back and forth without clicking. A pass or a mouse drag
+does not count. The demo runs in the browser without a model, API key, or network
+request for the gesture. The public demo uses its own SVG and does not include
+the Mac app or any VRM models.
+
 ## License status
 
 Public visibility does not grant a reuse or redistribution license. No repository-wide
