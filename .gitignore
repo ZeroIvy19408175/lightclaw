@@ -1,0 +1,16 @@
+# Only template configuration belongs in version control
+.env
+.env.*
+!.env.example
+.webpass
+data/
+uploads/
+.venv/
+__pycache__/
+*.py[cod]
+*.sqlite*
+*.db
+*.log
+*.key
+*.pem
+.DS_Store

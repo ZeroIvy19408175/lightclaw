@@ -1,0 +1,4 @@
+aiohttp>=3.9
+python-dotenv
+cryptography>=42
+numpy

@@ -1,0 +1,534 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LightClaw</title>
+<style>
+/* LightClaw UI v0.3 — mono (Nothing-style), one accent. Radii are concentric: inner = outer − padding. */
+:root{--bg:#000;--pane:#0b0b0b;--pane2:#151515;--line:#242424;--line2:#333;--fg:#f2f2f2;--mute:#8c8c8c;--inv-bg:#f2f2f2;--inv-fg:#000;
+ --accent:#D71921;--u:#f2f2f2;--uf:#000;--bad:#f2f2f2;--ok:#f2f2f2;
+ --c0:#f2f2f2;--c1:#9a9a9a;--c2:#5c5c5c;--c3:#d0d0d0;--c4:#7a7a7a;--c5:#bdbdbd;--c6:#454545;--c7:#2e2e2e;
+ --r-ctl:10px;--pad-card:14px;--r-card:24px;--r-pill:999px;--nav-w:212px;--side-w:268px;
+ --ff:"Pretendard Variable",Pretendard,system-ui,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Segoe UI",sans-serif;
+ --fm:ui-monospace,SFMono-Regular,"JetBrains Mono",Menlo,Consolas,monospace;color-scheme:dark}
+:root.light{--bg:#f4f4f3;--pane:#fff;--pane2:#f4f4f3;--line:#e3e3e1;--line2:#d0d0cd;--fg:#0a0a0a;--mute:#6e6e6b;--inv-bg:#0a0a0a;--inv-fg:#fff;
+ --u:#0a0a0a;--uf:#fff;--bad:#0a0a0a;--ok:#0a0a0a;
+ --c0:#0a0a0a;--c1:#7a7a7a;--c2:#b4b4b4;--c3:#3c3c3c;--c4:#999;--c5:#575757;--c6:#cfcfcf;--c7:#e2e2e2;color-scheme:light}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;font:14px/1.5 var(--ff);font-variant-numeric:tabular-nums;letter-spacing:-.01em;background:var(--bg);color:var(--fg);display:flex;overflow:hidden;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.h{font-weight:700;letter-spacing:-.04em;line-height:1.15}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--pane);border:1px solid var(--line2);border-radius:var(--r-ctl);padding:6px 11px;min-height:32px;max-width:100%}
+input,select,textarea{background:var(--pane2)}input:focus,select:focus,textarea:focus{outline:none;border-color:var(--fg)}
+button{cursor:pointer;font-weight:600;transition:background .12s,color .12s,border-color .12s}button:hover{border-color:var(--fg)}
+button.p{background:var(--inv-bg);border-color:var(--inv-bg);color:var(--inv-fg)}button:disabled{opacity:.35;cursor:default}button:disabled:hover{border-color:var(--line2)}
+button.g{background:none;border-color:transparent}button.g:hover{border-color:var(--line2)}
+:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.mono{font-family:var(--fm);font-size:12px;letter-spacing:0}
+.lbl{font:600 11px/1 var(--fm);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+
+/* ---- nav (left sidebar → icon rail → bottom tab bar) */
+#nav{width:var(--nav-w);flex:none;display:flex;flex-direction:column;gap:2px;padding:14px 10px;border-right:1px solid var(--line);background:var(--pane);overflow:auto}
+#nav .brand{display:flex;align-items:center;gap:10px;padding:4px 10px 16px}#nav .brand b{font-size:17px;font-weight:700;letter-spacing:-.04em}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--inv-bg);color:var(--inv-fg);display:grid;place-items:center;font:700 13px/1 var(--fm);letter-spacing:-.06em;flex:none}
+.ni{position:relative;display:flex;align-items:center;gap:12px;border:0;background:none;border-radius:12px;padding:9px 12px;text-align:left;color:var(--mute);font-weight:600;min-height:40px;width:100%}
+.ni:hover{color:var(--fg);background:var(--pane2)}.ni.on{color:var(--fg);background:var(--pane2)}
+.ni.on::before{content:"";position:absolute;left:-10px;top:50%;width:3px;height:18px;margin-top:-9px;border-radius:0 3px 3px 0;background:var(--accent)}
+.ni .t{flex:1}.ni .cnt{font:600 11px/1 var(--fm);min-width:18px;height:18px;padding:0 5px;border-radius:9px;display:inline-grid;place-items:center;background:var(--inv-bg);color:var(--inv-fg)}.ni .cnt:empty{display:none}
+#nav .sp{flex:1}#nav .foot{display:flex;gap:6px;padding:8px 2px 0;border-top:1px solid var(--line);margin-top:8px}#nav .foot button{flex:1;font-size:12px}
+body.guest .adm{display:none!important}
+
+/* ---- views */
+#app{flex:1;min-width:0;display:flex;position:relative}
+.view{display:none;flex:1;min-width:0}.view.on{display:flex}
+.page{overflow:auto;flex-direction:column}.page .wrap{width:100%;max-width:1120px;margin:0 auto;padding:26px 28px 48px}
+.ph{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:18px}.ph>div:first-child{flex:1}.ph h2{margin:0;font-size:30px}.ph .lbl{display:block;margin-bottom:8px}
+.page h3{margin:26px 0 10px;font-size:17px}.stat{font-size:12px;color:var(--mute)}h3 .stat{font-weight:400;letter-spacing:0}
+
+/* ---- attachments */
+#attbar{display:none;gap:6px;flex-wrap:wrap;max-width:780px;width:calc(100% - 28px);margin:6px auto 0}#attbar.on{display:flex}
+.att{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:12px;background:var(--pane);padding:5px 8px;font:12px var(--fm);max-width:260px}
+.att span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.att i{font-style:normal;cursor:pointer;opacity:.7}.att img{height:34px;border-radius:6px}
+.m .atts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.m .atts a.att{color:inherit;text-decoration:none}.m .atts img.th{max-height:140px;border-radius:8px}
+#clip{min-height:36px;width:36px;padding:0}#f.drag{outline:2px dashed var(--inv-bg)}
+/* ---- chat */
+#v_chat{position:relative}
+#side{width:var(--side-w);flex:none;border-right:1px solid var(--line);display:flex;flex-direction:column;background:var(--pane)}
+#side header{padding:14px 12px 10px 16px;display:flex;gap:8px;align-items:center}#side header .lbl{flex:1}
+#side header button{min-height:30px;width:30px;padding:0;display:grid;place-items:center}
+#convs{flex:1;overflow:auto;padding:0 8px 8px}
+.cv{padding:8px 10px;cursor:pointer;display:flex;gap:4px;align-items:center;border-radius:12px;min-height:38px;color:var(--mute)}
+.cv:hover{background:var(--pane2);color:var(--fg)}.cv.on{background:var(--inv-bg);color:var(--inv-fg)}
+.cv span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cv i{font-style:normal;font-size:12px;opacity:0;padding:2px 5px;border-radius:6px}.cv:hover i{opacity:.75}.cv i:hover{opacity:1;background:var(--line)}.cv.on i:hover{background:#8884}
+@media(hover:none){.cv i{opacity:.6}}
+.badge{background:var(--inv-bg);color:var(--inv-fg);border-radius:9px;font:600 11px/18px var(--fm);padding:0 6px}.cv.on .badge{background:var(--inv-fg);color:var(--inv-bg)}
+#side .sfoot{display:none;gap:6px;padding:10px 12px;border-top:1px solid var(--line)}#side .sfoot button{flex:1}
+#scrim{display:none}
+#main{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--bg)}
+#top{padding:10px 16px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;min-height:56px}
+#top .t{flex:1;font-weight:700;letter-spacing:-.04em;font-size:16px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#top select{max-width:170px}#menu{display:none;width:34px;padding:0;place-items:center}
+#log{flex:1;overflow:auto;padding:22px 18px 10px}
+.m{max-width:760px;margin:0 auto 16px;white-space:pre-wrap;word-break:break-word}
+.m .who{font:600 10.5px/1 var(--fm);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+.m.user{display:flex;flex-direction:column;align-items:flex-end}.m.user .who{display:none}
+.m.user .b{background:var(--u);color:var(--uf);padding:10px 14px;border-radius:18px 18px 6px 18px;max-width:85%}
+.m.tool{font-size:12px;color:var(--mute)}.m.auto,.m.worker{border-left:2px dashed var(--line2);padding-left:12px}
+.m.user.auto{border-left:0;padding-left:0}.m.user.auto .who{display:block}.m.user.auto .b{background:var(--pane2);color:var(--fg);border:1px dashed var(--line2)}
+.m .stat{margin-top:4px;font-family:var(--fm);font-size:11px;letter-spacing:0}.m .stat:empty{display:none}
+/* composer: outer radius 24, padding 6 → inner 18 */
+#f{display:flex;gap:6px;align-items:flex-end;margin:6px auto 14px;padding:6px;max-width:780px;width:calc(100% - 28px);border:1px solid var(--line2);border-radius:24px;background:var(--pane)}
+#f:focus-within{border-color:var(--fg)}
+#t:placeholder-shown{white-space:nowrap;overflow:hidden}#t{flex:1;resize:none;height:44px;max-height:200px;border:0;background:none;border-radius:18px;padding:11px 12px}
+#f button{border-radius:18px;min-height:44px;padding:0 18px}
+#st:not(:disabled){background:var(--accent);border-color:var(--accent);color:#fff}
+#budget{display:none;background:var(--inv-bg);color:var(--inv-fg);padding:7px 16px;font-size:12.5px;font-weight:600}#budget.show{display:block}
+
+/* ---- cards / rows / forms: card radius 24, padding 14 → controls 10 */
+.card{background:var(--pane);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--pad-card);margin-bottom:10px}
+.card>summary{cursor:pointer;font-weight:700;letter-spacing:-.02em;list-style:none}.card>summary::-webkit-details-marker{display:none}.card>summary::before{content:"+ ";color:var(--mute)}.card[open]>summary::before{content:"− "}
+.card .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:10px 0}
+.card label,.frm label{font-size:11px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+.card .ch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card>button,.card>input,.card>span{margin:2px 2px 2px 0;vertical-align:middle}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.frm{display:flex;flex-direction:column;gap:8px}.frm .r{display:flex;gap:8px;flex-wrap:wrap}.frm .r>*{flex:1;min-width:140px}
+.row{padding:11px 2px;border-bottom:1px solid var(--line)}.row:last-child{border-bottom:0}.row small{color:var(--mute)}
+.row button{min-height:26px;padding:1px 9px;font-size:12px;margin:4px 4px 0 0}
+.list{margin-top:6px}.empty{color:var(--mute);font-size:13px;padding:14px 2px}
+.ok{color:var(--ok);font-weight:700}.err{color:var(--bad);font-weight:700;text-decoration:underline dotted;text-underline-offset:3px}
+.pill{font:600 11px/1 var(--fm);letter-spacing:0;border:1px solid var(--line2);border-radius:var(--r-pill);padding:4px 8px;color:var(--mute);display:inline-block;white-space:nowrap}
+.pill.ok{border-color:var(--fg);color:var(--fg);text-decoration:none}.pill.err{border-style:dashed;text-decoration:none}.pill.inv{background:var(--inv-bg);color:var(--inv-fg);border-color:var(--inv-bg)}
+table{border-collapse:collapse;width:100%;font-size:12.5px}td,th{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font:600 10.5px/1.2 var(--fm);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}td.n,th.n{text-align:right}
+.tw{overflow:auto;border:1px solid var(--line);border-radius:var(--r-card);background:var(--pane);padding:4px 10px}.tw table td:first-child{white-space:nowrap}
+.prog{font-family:var(--fm);font-size:11px;white-space:pre-wrap;max-height:110px;overflow:auto;background:var(--pane2);border-radius:var(--r-ctl);padding:8px 10px;margin-top:8px}
+textarea.cfg{width:100%;min-height:90px;font:12px var(--fm)}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:var(--r-ctl);overflow:hidden;padding:2px;gap:2px;background:var(--pane)}
+.seg button{border:0;border-radius:7px;background:none;min-height:28px;padding:3px 12px;color:var(--mute)}.seg button.on{background:var(--inv-bg);color:var(--inv-fg)}
+/* settings sub-tabs */
+#stabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px;position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line)}
+#stabs button{border-radius:var(--r-pill);min-height:30px;padding:3px 14px;color:var(--mute);background:none}#stabs button.on{background:var(--inv-bg);color:var(--inv-fg);border-color:var(--inv-bg)}
+#apiv section{display:none}#apiv section.on{display:block}#apiv section h3:first-child{margin-top:4px}
+/* usage */
+.ucards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:14px 0}
+.ucard{background:var(--pane);border:1px solid var(--line);border-radius:20px;padding:14px 16px}.ucard:first-child{background:var(--inv-bg);color:var(--inv-fg);border-color:var(--inv-bg)}
+.ucard .k{font:600 10.5px/1 var(--fm);letter-spacing:.08em;text-transform:uppercase;opacity:.65}.ucard .v{font-size:30px;font-weight:700;letter-spacing:-.04em;margin-top:10px;line-height:1}.ucard .s{font-size:11px;opacity:.65;margin-top:8px}
+.ubar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.uchart{background:var(--pane);border:1px solid var(--line);border-radius:var(--r-card);padding:14px}.uchart svg{width:100%;height:260px;display:block}
+.uleg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mute);margin-top:8px}.uleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid var(--line2)}
+#usev tr.err td{text-decoration:line-through dotted}
+/* agents */
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}.agrid .card{margin:0;display:flex;flex-direction:column;gap:10px}
+.agrid .card h4{margin:0;font-size:20px;font-weight:700;letter-spacing:-.04em;flex:1}.agrid p{margin:0;color:var(--mute)}
+.agrid .tools{display:flex;flex-wrap:wrap;gap:4px}.agrid .act{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:auto}.agrid .act label{flex:1;min-width:150px}
+.agrid details{font-size:12.5px;color:var(--mute)}.agrid details div{white-space:pre-wrap;max-height:160px;overflow:auto;margin-top:6px}
+.ctx{font-size:12px;color:var(--mute);margin-bottom:10px}.ctx b{color:var(--fg)}
+/* markdown */
+.md{white-space:normal}.md p{margin:.35em 0}.md pre{background:var(--pane2);border:1px solid var(--line);padding:10px 12px;border-radius:14px;overflow:auto;position:relative;white-space:pre}
+.md code{font:12.5px var(--fm);letter-spacing:0}.md :not(pre)>code{background:var(--pane2);border:1px solid var(--line);padding:1px 5px;border-radius:6px}
+.md pre .cp{position:absolute;top:6px;right:6px;font-size:11px;min-height:22px;padding:1px 8px;border-radius:8px;opacity:.7}
+.md table{width:auto}.md td,.md th{border:1px solid var(--line);padding:4px 8px}.md a{color:inherit;text-underline-offset:3px}
+.md blockquote{border-left:2px solid var(--line2);margin:.35em 0;padding-left:10px;color:var(--mute)}.md h1,.md h2,.md h3,.md h4,.md h5{margin:.6em 0 .25em;font-size:1.05em;font-weight:700;letter-spacing:-.03em}.md ul,.md ol{margin:.25em 0;padding-left:1.4em}
+.md hr{border:0;border-top:1px solid var(--line)}
+
+/* ---- 720–1099px (incl. the host portal Shell tab): icon rail */
+@media(max-width:1099px){:root{--nav-w:72px;--side-w:236px}
+ #nav{padding:12px 8px;align-items:center}#nav .brand{padding:2px 0 14px}#nav .brand b{display:none}
+ .ni{flex-direction:column;gap:3px;padding:8px 2px;font-size:10px;text-align:center;justify-content:center;border-radius:12px;min-height:52px}
+ .ni.on::before{left:-8px}.ni .cnt{position:absolute;top:4px;right:8px;min-width:16px;height:16px;font-size:10px}
+ #nav .foot{flex-direction:column;border-top:1px solid var(--line);width:100%}#nav .foot button{font-size:11px;padding:4px}
+ .page .wrap{padding:20px 20px 40px}.ph h2{font-size:26px}}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+/* ---- <720px: bottom tab bar + conversation drawer */
+@media(max-width:719px){body{flex-direction:column-reverse}
+ #nav{width:100%;flex-direction:row;padding:4px 4px calc(4px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line);gap:0;overflow:visible}
+ #nav .brand,#nav .sp,#nav .foot{display:none}
+ .ni{flex:1;min-width:0;padding:6px 0;min-height:52px;font-size:10px;letter-spacing:-.02em}.ni .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+ .ni.on{background:none}.ni.on::before{left:50%;top:0;width:18px;height:3px;margin:0 0 0 -9px;border-radius:0 0 3px 3px}.ni .cnt{right:calc(50% - 22px)}
+ #app{min-height:0}#menu{display:grid}
+ #side{position:absolute;left:0;top:0;bottom:0;z-index:6;width:min(84vw,320px);transform:translateX(-102%);transition:transform .2s ease;box-shadow:0 0 40px #0006}
+ #side.show{transform:none}#side .sfoot{display:flex}
+ #side.show+#scrim{display:block;position:absolute;inset:0;z-index:5;background:#0007}
+ #top{padding:8px 10px;gap:6px;min-height:52px}#top select{max-width:92px;font-size:13px;padding:5px 6px}#top .t{font-size:15px}
+ #log{padding:16px 12px 6px}#f{width:calc(100% - 16px);margin:4px auto 8px}#f button{padding:0 14px}
+ .page .wrap{padding:16px 14px 32px}.ph h2{font-size:24px}.card>input[style]{width:100%!important}
+ #usev .ubar>*{flex:1 1 auto}#t{font-size:16px}
+ .ucards{grid-template-columns:1fr 1fr;gap:8px}.ucard:first-child{grid-column:1/-1}.uchart svg{height:200px}.ucard .v{font-size:24px}
+ #stabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#stabs button{flex:none}}
+/* ---- avatar panel: separate AGPL module in its own iframe (static/avatar/), postMessage only */
+#avp{width:248px;flex:none;border-left:1px solid var(--line);background:var(--pane);position:relative}
+#avp[hidden]{display:none}#avp iframe{display:block;width:100%;height:100%;border:0;background:transparent}
+#avbtn{min-width:0;padding:0 9px}#avbtn.on{border-color:var(--fg)}
+@media(max-width:1099px){#avp{position:absolute;right:12px;top:64px;width:150px;height:212px;border:1px solid var(--line);border-radius:16px;overflow:hidden;z-index:4}}
+@media(max-width:719px){#avp{top:58px;right:8px;width:112px;height:160px;border-radius:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<nav id=nav aria-label="LightClaw">
+<div class=brand><span class=mark>LC</span><b>LightClaw</b></div>
+<button class="ni on" data-v=chat onclick="setView('chat')"><svg class=i viewBox="0 0 24 24"><path d="M4 5.5h16v11H9.5L4 20.5z"/></svg><span class=t>Chat</span><b class=cnt id=n_unread></b></button>
+<button class=ni data-v=agents onclick="setView('agents')"><svg class=i viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20c1.1-3.9 3.9-5.8 7.2-5.8s6.1 1.9 7.2 5.8"/></svg><span class=t>Agents</span></button>
+<button class="ni adm" data-v=workers onclick="setView('workers')"><svg class=i viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M10 2.5v3.5M14 2.5v3.5M10 18v3.5M14 18v3.5M2.5 10H6M2.5 14H6M18 10h3.5M18 14h3.5"/></svg><span class=t>Workers</span><b class=cnt id=n_workers></b></button>
+<button class="ni adm" data-v=autos onclick="setView('autos')"><svg class=i viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span class=t>Auto</span></button>
+<button class="ni adm" data-v=notes onclick="setView('notes')"><svg class=i viewBox="0 0 24 24"><path d="M6 3.5h8.5L18 7v13.5H6z"/><path d="M9 11h6M9 15h4"/></svg><span class=t>Notes</span></button>
+<button class="ni adm" data-v=usage onclick="setView('usage')"><svg class=i viewBox="0 0 24 24"><path d="M5 20V11M12 20V4.5M19 20v-6.5"/></svg><span class=t>Usage</span></button>
+<button class="ni adm" data-v=settings onclick="setView('settings')"><svg class=i viewBox="0 0 24 24"><path d="M4 7.5h9M18 7.5h2M4 16.5h3M12 16.5h8"/><circle cx="15.5" cy="7.5" r="2.4"/><circle cx="9.5" cy="16.5" r="2.4"/></svg><span class=t>Settings</span></button>
+<div class=sp></div><div class=foot><button class=g onclick="theme()" title="theme">◐ Theme</button><button class=g onclick="logout()">Logout</button></div>
+</nav>
+<div id=app>
+<section id=v_chat class="view on" data-v=chat>
+<div id=side><header><span class=lbl>Chats</span><button onclick="newConv()" title="new chat" aria-label="new chat">＋</button></header><div id=convs></div>
+<div class=sfoot><button onclick="theme()">◐ Theme</button><button onclick="logout()">Logout</button></div></div><div id=scrim onclick="side.classList.remove('show')"></div>
+<div id=main><div id=top><button id=menu onclick="side.classList.toggle('show')" aria-label="conversations">☰</button><div class=t id=title>—</div>
+<button type=button id=avbtn class=g hidden title="아바타 표시/숨기기" aria-label="avatar" onclick="toggleAvatar()">◎</button><select id=agent title=agent></select><select id=model title=model></select></div>
+<div id=budget></div><div id=stepbudget class=stat></div><div id=log></div>
+<div id=attbar></div>
+<form id=f><button type=button id=clip title="파일 첨부 (텍스트·코드·이미지·PDF, 붙여넣기·드래그 가능)" aria-label="attach" onclick="$('#fi').click()">📎</button><input type=file id=fi multiple hidden accept=".txt,.md,.markdown,.csv,.tsv,.json,.jsonl,.yaml,.yml,.toml,.ini,.log,.xml,.html,.css,.js,.ts,.tsx,.jsx,.py,.sh,.c,.h,.cpp,.java,.kt,.go,.rs,.rb,.php,.swift,.sql,.cs,.tex,.srt,.diff,.patch,.png,.jpg,.jpeg,.webp,.gif,.pdf,text/*,image/*,application/pdf"><textarea id=t placeholder="메시지… (Enter 전송, Shift+Enter 줄바꿈)"></textarea><button class=p id=go>Send</button><button type=button id=st disabled onclick="stopGen()">Stop</button></form></div>
+<aside id=avp hidden aria-label=avatar></aside>
+</section>
+<section id=v_agents class="view page" data-v=agents><div class=wrap><div class=ph><div><span class=lbl>LightClaw</span><h2>Agents</h2></div></div>
+<p class=stat>에이전트를 고르면 채팅 상단 선택이 바뀌고 새 대화가 열려요. 모델 모드는 Settings → Routing의 에이전트별 모델과 같은 설정이에요.</p><div id=agv class=agrid></div></div></section>
+<section id=v_workers class="view page" data-v=workers><div class=wrap><div class=ph><div><span class=lbl>Background</span><h2>Workers</h2></div></div>
+<div class=grid2><div class=card><div class=frm><div class=ctx id=w_ctx></div><textarea id=wt rows=3 placeholder="백그라운드 작업 (현재 대화·에이전트로 실행)"></textarea><input id=wtg placeholder="결과 보낼 곳 (비우면 web)"><button class=p onclick="spawnW()">Spawn worker</button></div></div>
+<div class="card list" id=wl></div></div></div></section>
+<section id=v_autos class="view page" data-v=autos><div class=wrap><div class=ph><div><span class=lbl>Schedule</span><h2>Automations</h2></div></div>
+<div class=grid2><div class=card><div class=frm><div class=ctx id=a_ctx></div><input id=an placeholder=name><textarea id=ap rows=3 placeholder="prompt"></textarea>
+<div class=r><input id=at placeholder="daily HH:MM (KST) or blank"><input id=ae placeholder="or every N minutes" type=number></div><input id=atg placeholder="보낼 곳: web | discord:agent:dm:ID | imessage:handle"><button class=p onclick="addAuto()">Add automation</button></div></div>
+<div class="card list" id=al></div></div></div></section>
+<section id=v_notes class="view page" data-v=notes><div class=wrap><div class=ph><div><span class=lbl>Memory</span><h2>Notes &amp; Pins</h2></div></div>
+<div class=grid2><div><h3 style="margin-top:0">Pins <span class=stat>모든 에이전트 공유</span></h3><div class=card><div class=frm><div class=r><input id=pinv placeholder="짧은 사실 (모든 에이전트 공유)" onkeydown="if(event.key=='Enter'&&!event.isComposing)addPin()"><button class=p style="flex:0 0 auto;min-width:0" onclick="addPin()">Pin</button></div></div><div class=list id=pinl></div></div></div>
+<div><h3 style="margin-top:0">Notes</h3><div class=card><div class=frm><input id=nq placeholder=search onchange="renderTab()"><input id=nt placeholder=title><textarea id=nb placeholder=body rows=3></textarea><button class=p onclick="addNote()">Save note</button></div><div class=list id=notel></div></div></div></div></div></section>
+<div id=usev class="view page adm" data-v=usage><div class=wrap><div class=ph><div><span class=lbl>Owner · Admin</span><h2>Usage</h2></div></div>
+<div class=ubar><input type=month id=u_month title="월 선택" onchange="uMonth()"><input type=date id=u_from onchange="renderUsage()"> <span class=stat>~</span> <input type=date id=u_to onchange="renderUsage()">
+<span class=seg id=u_bucket><button data-b=day class=on>Day</button><button data-b=week>Week</button><button data-b=month>Month</button></span>
+<select id=u_group onchange="renderUsage()"><option value=model>by model</option><option value=agent>by agent</option><option value=purpose>by purpose</option><option value=provider>by provider</option></select>
+<select id=u_metric onchange="renderUsage()"><option value=tok>tokens (in+out)</option><option value=in_tok>input tokens</option><option value=out_tok>output tokens</option><option value=cost_usd>cost (USD)</option></select>
+<select id=u_kind onchange="renderUsage()"><option value=area>area</option><option value=line>line</option></select></div>
+<div id=u_cards class=ucards></div><div class=uchart><svg id=u_svg viewBox="0 0 1000 260" preserveAspectRatio=none></svg><div id=u_leg class=uleg></div></div>
+<p id=u_note class=stat></p><h3>By <span id=u_gname>model</span></h3><div id=u_keys class=tw></div><h3>Web search <span class=stat>(최근 20건 · 미국 태평양시 기준 월 한도)</span></h3><div id=u_web class=tw></div><h3>Recent events <span class=stat>(KST · 최대 150건)</span></h3><div id=u_events class=tw></div></div></div>
+<div id=apiv class="view page adm" data-v=settings><div class=wrap><div class=ph><div><span class=lbl>Owner · Admin</span><h2>Settings</h2></div><button class=g onclick="theme()">◐ Theme</button><button onclick="logout()">Logout</button></div>
+<div id=stabs><button data-s=keys class=on>API keys</button><button data-s=routing>Routing</button><button data-s=memory>Memory</button><button data-s=outreach>Outreach</button><button data-s=integ>Integrations</button><button data-s=cost>Usage &amp; prices</button><button data-s=audit>Audit</button></div>
+<section data-s=keys class=on><h3>Providers</h3><p class=stat>키는 서버에 암호화 저장되고 브라우저로는 끝 4자리만 돌아와요. 키 입력칸은 항상 비어 있는 게 정상입니다.</p><div id=provs></div>
+<details class=card><summary>provider 추가 (OpenAI 호환 엔드포인트)</summary><div class=g>
+<label>id<input id=np_id placeholder="e.g. myllm"></label><label>name<input id=np_name></label>
+<label>type<select id=np_type><option>openai_compat</option><option>gemini</option></select></label>
+<label>base_url<input id=np_base placeholder="https://…/v1"></label><label>models (쉼표)<input id=np_models></label></div><button class=p onclick="addProv()">추가</button></details></section>
+<section data-s=routing><h3>Routing <span class=stat>(자동 모델 선택 · 실패 시 다음 후보로)</span></h3><div id=routev></div></section>
+<section data-s=memory><h3>Memory <span class=stat>(벡터 검색 · 대화 자동 요약/기억)</span></h3><div id=memv></div></section>
+<section data-s=outreach><h3>Outreach <span class=stat>(먼저 말 걸기 · 조용한 시간 KST · 시간당 한도)</span></h3><div id=outv></div></section>
+<section data-s=integ><h3>Discord <span class=stat>(에이전트마다 봇 1개 · 토큰은 쓰기 전용)</span></h3><div id=discv></div>
+<h3>iMessage (BlueBubbles) <span class=stat>(비밀번호·웹훅 시크릿은 쓰기 전용)</span></h3><div id=imv></div>
+<h3>Gmail <span class=stat>(Google 앱 비밀번호 · 쓰기 전용 · IMAP/SMTP)</span></h3><div id=gmv></div></section>
+<section data-s=cost><h3>Usage <span class=stat>(KST, 최근 14일 · 비용은 추정)</span></h3><div id=usage class=tw></div>
+<h3>Prices <span class=stat>(USD / 1M tokens, 수정 가능)</span></h3><div id=prices class=tw></div></section>
+<section data-s=audit><h3>Audit</h3><div id=auditv class=tw></div></section></div></div>
+</div>
+<script>
+const LS=(()=>{try{const s=window.localStorage;s.getItem('lcTheme');return s}catch(e){return {}}})();
+const $=s=>document.querySelector(s),side=$('#side'),log=$('#log');
+let B={},cur=null,convs=[],unread={},tab='pins',gen=false,view='chat',isAdmin=true,sTab=LS.lcSTab||'keys';
+const api=async(p,o={})=>{const r=await fetch('api/'+p,{method:o.m||'GET',headers:{'Content-Type':'application/json'},body:o.b?JSON.stringify(o.b):undefined});
+ if(r.status==401){location.reload();throw 'auth'}return r.json()};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function theme(){document.documentElement.classList.toggle('light');LS.lcTheme=document.documentElement.classList.contains('light')?'light':'dark'}
+if(LS.lcTheme=='light'||(!LS.lcTheme&&matchMedia('(prefers-color-scheme: light)').matches))document.documentElement.classList.add('light');
+async function logout(){await fetch('logout',{method:'POST'}).catch(()=>{});location.reload()}
+const TIERS=['low','mid','pro','max'],TIER_KO={low:'간단·잡담',mid:'보통',pro:'어려운 추론·코딩',max:'명시 요청·pro 실패 시 (게스트 불가)'};
+// ---- avatar (static/avatar/ is a separate AGPL-3.0 module; we only talk to its iframe via postMessage)
+const AV={frame:null,src:null,ready:false,q:[]};
+function avCfg(){const a=B&&B.agents&&B.agents[agent.value];return a&&a.avatar}
+function avOn(){return LS.lcAvatar!='off'}
+function syncAvatar(){const c=avCfg(),show=!!c&&avOn(),p=$('#avp'),bt=$('#avbtn');bt.hidden=!c;bt.classList.toggle('on',show);p.hidden=!show;
+ if(!show){if(AV.frame){AV.frame.remove();AV.frame=null;AV.src=null;AV.ready=false;AV.q=[]}return}
+ const q=new URLSearchParams();if(c.vrm)q.set('vrm',new URL(c.vrm,location.href).href);if(c.fps)q.set('fps',c.fps);
+ const src='static/avatar/avatar.html'+(q.toString()?'?'+q:'');if(AV.src===src)return;
+ if(AV.frame)AV.frame.remove();const f=document.createElement('iframe');f.title='avatar';f.src=src;p.appendChild(f);Object.assign(AV,{frame:f,src,ready:false,q:[]})}
+function avSend(m){if(!AV.frame)return;if(!AV.ready){if(AV.q.length<20)AV.q.push(m);return}AV.frame.contentWindow.postMessage(m,location.origin)}
+function toggleAvatar(){LS.lcAvatar=avOn()?'off':'on';syncAvatar()}
+addEventListener('message',e=>{if(!AV.frame||e.source!==AV.frame.contentWindow||e.origin!==location.origin)return;const d=e.data||{};
+ if(d.type=='ready'){AV.ready=true;AV.q.splice(0).forEach(avSend)}else if(d.type=='error')console.warn('avatar:',d.message)});
+async function boot(){B=await api('bootstrap');
+ for(const a in B.agents)agent.add(new Option(a,a));model.add(new Option('auto','auto'));['low','mid','pro','max'].forEach(t=>model.add(new Option('티어 고정: '+t,'tier:'+t)));B.models.forEach(m=>model.add(new Option(m,m)));
+ model.value=LS.lcModel||'auto';model.onchange=()=>LS.lcModel=model.value;agent.addEventListener('change',syncAvatar);
+ await loadConvs();if(convs[0])await openConv(convs[0].id);else newConv();syncAvatar();await poll();setInterval(poll,3000);setView(location.hash.slice(1)||'chat')}
+async function loadConvs(){convs=await api('convs');const c=convs.find(x=>x.id==cur);if(c)$('#title').textContent=c.title;drawConvs()}
+function drawConvs(){$('#convs').innerHTML=convs.map(c=>`<div class="cv ${c.id==cur?'on':''}" onclick="openConv('${c.id}')"><span>${esc(c.title)}</span>
+ ${unread[c.id]&&c.id!=cur?`<b class=badge>${unread[c.id]}</b>`:''}<i onclick="event.stopPropagation();renConv('${c.id}')">✎</i><i onclick="event.stopPropagation();delConv('${c.id}')">✕</i></div>`).join('')}
+async function newConv(){const c=await api('convs',{m:'POST',b:{agent:agent.value}});await loadConvs();openConv(c.id)}
+async function renConv(id){const c=convs.find(x=>x.id==id),t=prompt('이름',c.title);if(t){await api('convs/'+id,{m:'PATCH',b:{title:t}});loadConvs();if(id==cur)$('#title').textContent=t}}
+async function delConv(id){if(!confirm('삭제할까요?'))return;await api('convs/'+id,{m:'DELETE'});if(id==cur)cur=null;await loadConvs();if(!cur)convs[0]?openConv(convs[0].id):newConv()}
+async function openConv(id){cur=id;side.classList.remove('show');const d=await api('convs/'+id);unread[id]=0;$('#title').textContent=d.conv.title;
+ if(d.conv.agent&&B.agents[d.conv.agent]){agent.value=d.conv.agent;syncAvatar()}log.innerHTML='';if(window._pc!==id){pend=[];drawAtt();window._pc=id}const am={};(d.attachments||[]).forEach(a=>(am[a.msg_id]=am[a.msg_id]||[]).push(a));
+ d.messages.forEach(m=>addMsg(m.role,m.body,m.agent,m.kind,m.meta,am[m.id]));drawConvs()}
+function shortM(m){return String(m||'').split('/').pop()}
+function statLine(s){if(!s)return'';const c=s.cost_usd?` · $${(+s.cost_usd).toFixed(6)}`:'';const tk=(s.in_tok||s.out_tok)?` · ${s.in_tok||0}→${s.out_tok||0} tok${s.cached_tok?' ('+s.cached_tok+' cached)':''}`:(s.tokens?' · '+s.tokens+' tok':'');
+ const rt=s.mode=='auto'?`<b title="${s.route_by=='pick'?'tier picked in UI':'auto models'}${s.route_by=='llm'?' · rated by low':''}">${s.route_by=='pick'?'pick':'auto'}→${esc(s.tier)}</b>${s.route_by=='llm'?'*':''}`:esc(s.tier||'');
+ return `${rt?rt+' · ':''}<span title="${esc(s.model)}">${esc(shortM(s.model))}</span>${s.escalations&&s.escalations.length?` <span title="${esc(s.escalations.join('\n'))}">⤴${s.escalations.length}</span>`:''}${s.first_ms!=null?' · first '+s.first_ms+'ms':''}${s.shell_calls?' · 🖥'+s.shell_calls:''}${s.web_calls?` · <span title="이번 달 남은 웹 검색 ${s.web_remaining}">🔎${s.web_calls}</span>`:''} · ${s.total_ms}ms${tk}${c}${s.fallbacks&&s.fallbacks.length?' · ⚠ fallback':''}`}
+function md(src){const blocks=[];let s=String(src??'');
+ s=s.replace(/```([\w+-]*)[^\n]*\n?([\s\S]*?)(?:```|$)/g,(m,lang,code)=>{blocks.push(`<pre><button class=cp onclick="navigator.clipboard&&navigator.clipboard.writeText(this.nextSibling.textContent)">copy</button><code>${esc(code.replace(/\n$/,''))}</code></pre>`);return `\u0000${blocks.length-1}\u0000`});
+ const inl=t=>t.replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<i>$2</i>').replace(/(^|[\s(])_([^_\n]+)_(?=[\s).,!?]|$)/g,'$1<i>$2</i>').replace(/~~([^~\n]+)~~/g,'<s>$1</s>')
+  .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target=_blank rel="noopener noreferrer">$1</a>')
+  .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g,'$1<a href="$2" target=_blank rel="noopener noreferrer">$2</a>');
+ const L=esc(s).split('\n'),out=[];let list=null,para=[];
+ const flushP=()=>{if(para.length){out.push('<p>'+para.map(inl).join('<br>')+'</p>');para=[]}},flushL=()=>{if(list){out.push(`<${list.t}>${list.items.map(i=>'<li>'+inl(i)+'</li>').join('')}</${list.t}>`);list=null}};
+ for(let i=0;i<L.length;i++){const l=L[i];let m;
+  if(/^\u0000\d+\u0000$/.test(l.trim())){flushP();flushL();out.push(l.trim());continue}
+  if(m=l.match(/^(#{1,4})\s+(.*)/)){flushP();flushL();out.push(`<h${m[1].length+1}>${inl(m[2])}</h${m[1].length+1}>`);continue}
+  if(/^\s*(-{3,}|\*{3,})\s*$/.test(l)){flushP();flushL();out.push('<hr>');continue}
+  if(m=l.match(/^\s*[-*•]\s+(.*)/)){flushP();if(!list||list.t!='ul'){flushL();list={t:'ul',items:[]}}list.items.push(m[1]);continue}
+  if(m=l.match(/^\s*\d+[.)]\s+(.*)/)){flushP();if(!list||list.t!='ol'){flushL();list={t:'ol',items:[]}}list.items.push(m[1]);continue}
+  if(m=l.match(/^&gt;\s?(.*)/)){flushP();flushL();out.push('<blockquote>'+inl(m[1])+'</blockquote>');continue}
+  if(/^\s*\|.*\|\s*$/.test(l)&&i+1<L.length&&/^\s*\|[\s:|-]+\|\s*$/.test(L[i+1])){flushP();flushL();const row=r=>r.trim().replace(/^\||\|$/g,'').split('|');
+   let h='<table><tr>'+row(l).map(c=>'<th>'+inl(c.trim())+'</th>').join('')+'</tr>';i++;while(i+1<L.length&&/^\s*\|.*\|\s*$/.test(L[i+1])){i++;h+='<tr>'+row(L[i]).map(c=>'<td>'+inl(c.trim())+'</td>').join('')+'</tr>'}out.push(h+'</table>');continue}
+  if(!l.trim()){flushP();flushL();continue}
+  flushL();para.push(l)}
+ flushP();flushL();return out.join('').replace(/\u0000(\d+)\u0000/g,(m,n)=>blocks[+n])}
+function addMsg(role,body,ag,kind,meta,atts){const d=document.createElement('div');d.className='m '+role+' '+(kind||'');
+ const who=role=='user'?(kind=='auto'?'⏰ automation':'you'):(kind=='worker'?'worker':kind=='auto'?'⏰ '+(ag||''):ag||'assistant');
+ let st='';try{st=statLine(JSON.parse(meta||'null'))}catch(e){}
+ d.innerHTML=`<div class=who>${esc(who)}</div><div class="b ${role=='user'?'':'md'}"></div><div class=stat>${st}</div>`;
+ const b=d.querySelector('.b');b.raw=body||'';if(role=='user')b.textContent=b.raw;else b.innerHTML=md(b.raw);if(atts&&atts.length){const w=document.createElement('div');w.className='atts';w.innerHTML=atts.map(attCard).join('');d.querySelector('.b').after(w)}log.appendChild(d);log.scrollTop=1e9;return d}
+function setRaw(b,t){b.raw=t;if(!b.pending){b.pending=1;requestAnimationFrame(()=>{b.pending=0;b.innerHTML=md(b.raw);if(b.closest('.m')===log.lastElementChild)log.scrollTop=1e9})}}
+let pend=[];
+const fsz=n=>n>1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';
+const aurl=a=>'api/convs/'+(a.conv||cur)+'/attachments/'+a.id;
+function attCard(a){const ic=a.kind=='image'?'🖼':a.kind=='pdf'?'📕':'📄',sz=a.kind=='text'&&a.chars?` · ${a.chars.toLocaleString()}자`:'';
+ return a.kind=='image'?`<a class=att href="${aurl(a)}" target=_blank rel=noopener><img class=th src="${aurl(a)}" alt=""><span>${esc(a.name)}</span></a>`:`<a class=att href="${aurl(a)}" target=_blank rel=noopener title="${esc(a.summary||'')}">${ic}<span>${esc(a.name)}</span><small>${fsz(a.size)}${sz}</small></a>`}
+function drawAtt(){const b=$('#attbar');b.classList.toggle('on',pend.length>0);b.innerHTML=pend.map((a,i)=>`<div class=att>${a.kind=='image'?'🖼':a.kind=='pdf'?'📕':'📄'}<span>${esc(a.name)}</span><small>${fsz(a.size)}</small><i onclick="pend.splice(${i},1);drawAtt()" aria-label=remove>✕</i></div>`).join('')}
+async function upFiles(files){if(!cur||!files.length)return;const fd=new FormData();for(const f of files)fd.append('file',f,f.name);
+ try{const r=await fetch('api/convs/'+cur+'/attach',{method:'POST',body:fd});if(r.status==401)return location.reload();const j=await r.json();
+  (j.attachments||[]).forEach(a=>{a.conv=cur;pend.push(a)});if(j.errors&&j.errors.length)alert(j.errors.join('\n'));if(j.error)alert(j.error);drawAtt()}catch(e){alert('upload failed: '+e)}}
+$('#fi').onchange=e=>{upFiles([...e.target.files]);e.target.value=''};
+$('#t').addEventListener('paste',e=>{const cd=e.clipboardData;if(!cd)return;const fl=[...cd.files||[]];
+ if(fl.length){e.preventDefault();upFiles(fl.map((f,i)=>f.name&&f.name!='image.png'?f:new File([f],'paste-'+Date.now()+'-'+i+'.'+((f.type.split('/')[1]||'png').replace('jpeg','jpg')),{type:f.type})));return}
+ const tx=cd.getData('text/plain');if(tx&&tx.length>6000){e.preventDefault();const d=new Date(),z=n=>String(n).padStart(2,'0');
+  upFiles([new File([tx],`paste-${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.txt`,{type:'text/plain'})])}});
+['dragenter','dragover'].forEach(n=>$('#main').addEventListener(n,e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files')){e.preventDefault();$('#f').classList.add('drag')}}));
+['dragleave','drop'].forEach(n=>$('#main').addEventListener(n,e=>{$('#f').classList.remove('drag');if(n=='drop'&&e.dataTransfer&&e.dataTransfer.files.length){e.preventDefault();upFiles([...e.dataTransfer.files])}}));
+$('#t').onkeydown=e=>{if(e.key=='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#f').requestSubmit()}};
+$('#f').onsubmit=async e=>{e.preventDefault();const text=$('#t').value.trim();if((!text&&!pend.length)||gen||!cur)return;$('#t').value='';const atts=pend.slice(),aids=atts.map(a=>a.id);pend=[];drawAtt();
+ addMsg('user',text,null,null,null,atts);const a=addMsg('assistant','',agent.value),b=a.querySelector('.b'),s=a.querySelector('.stat');
+ gen=true;$('#st').disabled=false;$('#go').disabled=true;const conv=cur;let spk=0;
+ try{const r=await fetch('api/convs/'+conv+'/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent:agent.value,text,model:model.value,attachments:aids})});
+  if(r.status==401)return location.reload();if(!r.ok){s.textContent='error: '+(await r.json()).error;return}
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+  for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+   while((i=buf.indexOf('\n\n'))>=0){const m=buf.slice(0,i);buf=buf.slice(i+2);const ev=(m.match(/^event: (\w+)/m)||[])[1],dd=JSON.parse((m.match(/^data: (.*)$/m)||[,'null'])[1]);
+    if(ev=='delta'){setRaw(b,b.raw+dd);if(!spk){spk=1;avSend({type:'speaking',on:true})}}
+    else if(ev=='avatar'){avSend({type:'emotion',emotion:dd.emotion,intensity:dd.intensity});if(dd.gesture)avSend({type:'emote',gesture:dd.gesture})}
+    else if(ev=='step')$('#stepbudget').textContent=`LightClaw 내부 단계 · 남음 ${dd.remaining}/${dd.limit} (사용 ${dd.used})`;
+    else if(ev=='start')s.textContent=`${dd.mode=='auto'?(dd.route_by=='pick'?'pick→':'auto→'):''}${dd.tier} · ${shortM(dd.model)} (${dd.reason}${dd.route_by=='llm'?', '+dd.route_ms+'ms':''}) …`;
+    else if(ev=='escalate'){if(dd.reset)setRaw(b,'');s.textContent=`⤴ ${shortM(dd.to)} (${dd.why}) …`}
+    else if(ev=='fallback')s.textContent=`⚠ fallback → ${dd.used}`;
+    else if(ev=='tool'){setRaw(b,b.raw+`\n\n> 🔧 ${dd.name} → ${JSON.stringify(dd.result).slice(0,160)}\n\n`);if(view!='autos')renderTab()}
+    else if(ev=='done'){if(dd.clean_answer!=null)setRaw(b,dd.clean_answer);s.innerHTML=statLine(dd);showBudget(dd.budget);if(dd.steps)$('#stepbudget').textContent=`LightClaw 내부 단계 · 완료 ${dd.steps.used}/${dd.steps.limit} (남음 ${dd.steps.remaining})`}
+    else if(ev=='stopped')s.textContent='⏹ stopped';else if(ev=='error')s.textContent='error: '+dd}}}
+
+ finally{gen=false;$('#st').disabled=true;$('#go').disabled=false;if(spk)avSend({type:'speaking',on:false});loadConvs()}};
+async function stopGen(){if(cur)await api('convs/'+cur+'/stop',{m:'POST'})}
+function showBudget(bs){const el=$('#budget');if(!bs||!bs.length){el.classList.remove('show');return}
+ el.innerHTML=bs.map(x=>`${x.blocked?'⛔':'⚠️'} ${esc(x.provider)} 월 예산 ${Math.round(x.ratio*100)}% 사용 ($${(+x.used_usd).toFixed(4)} / $${x.budget_usd})${x.blocked?' — 차단됨, fallback 사용':''}`).join(' · ');el.classList.add('show')}
+async function poll(){try{const s=await api('state');showBudget(s.budget);const before=JSON.stringify(unread);unread=s.unread;
+ if(cur&&unread[cur]&&!gen){openConv(cur)}else if(JSON.stringify(unread)!=before)loadConvs();
+ const tot=Object.entries(unread).filter(([k])=>k!=cur).reduce((a,[,v])=>a+v,0);document.title=(tot?`(${tot}) `:'')+'LightClaw';$('#n_unread').textContent=tot&&view!='chat'?tot:'';
+ setRole(!('web_search' in s));
+ const run=s.workers.filter(w=>w.status=='running').length;$('#n_workers').textContent=run||'';
+ if(!gen&&cur&&s.generation_steps&&s.generation_steps[cur]){const x=s.generation_steps[cur];$('#stepbudget').textContent=`LightClaw 내부 단계 · 남음 ${x.remaining}/${x.limit} (사용 ${x.used})`}else if(!gen)$('#stepbudget').textContent='';
+ if(view=='workers')renderTab()}catch(e){}}
+// ---- views (left sidebar / icon rail / bottom tab bar). Usage & admin pages stay hidden for guest accounts (server 403s them anyway).
+const VIEWS=['chat','agents','workers','autos','notes','usage','settings'],ADMIN_V=['workers','autos','notes','usage','settings'];
+function setRole(guest){if(isAdmin==!guest)return;isAdmin=!guest;document.body.classList.toggle('guest',guest);if(guest&&ADMIN_V.includes(view))setView('chat')}
+function setView(v){if(!VIEWS.includes(v))v='chat';if(!isAdmin&&ADMIN_V.includes(v))v='chat';const prev=view;view=v;
+ document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.dataset.v==v));document.querySelectorAll('#nav .ni').forEach(b=>b.classList.toggle('on',b.dataset.v==v));
+ if(prev=='settings'&&v!='settings')refreshModels();side.classList.remove('show');if(v=='chat')$('#n_unread').textContent='';
+ try{history.replaceState(null,'',v=='chat'?location.pathname+location.search:'#'+v)}catch(e){}
+ if(v=='workers'||v=='autos'||v=='notes'){tab=v=='notes'?'pins':v;renderCtx();renderTab()}
+ else if(v=='agents')renderAgents();else if(v=='usage')openUsage();else if(v=='settings'){showSTab(sTab);renderApi()}else log.scrollTop=1e9}
+function renderCtx(){const c=convs.find(x=>x.id==cur),h=`현재 대화 <b>${esc(c?c.title:'—')}</b> · 에이전트 <b>${esc(agent.value)}</b> · 모델 <b>${esc(model.value)}</b>`;$('#w_ctx').innerHTML=h;$('#a_ctx').innerHTML=h}
+function showSTab(s){sTab=s;LS.lcSTab=s;document.querySelectorAll('#stabs button').forEach(b=>b.classList.toggle('on',b.dataset.s==s));document.querySelectorAll('#apiv section').forEach(x=>x.classList.toggle('on',x.dataset.s==s))}
+document.addEventListener('click',e=>{const b=e.target.closest('#stabs button');if(b)showSTab(b.dataset.s)});
+document.addEventListener('keydown',e=>{if(e.key=='Escape')side.classList.remove('show')});
+async function renderTab(){
+ if(view=='notes'){const p=await api('pins');
+  $('#pinl').innerHTML=p.length?p.map(x=>`<div class=row>${esc(x.body)} <small class=mono>${x.id}</small> <button onclick="api('pins/${x.id}',{m:'DELETE'}).then(renderTab)">✕</button></div>`).join(''):'<div class=empty>아직 pin이 없어요</div>';
+  const q=$('#nq').value||'';const n=await api('notes'+(q?'?q='+encodeURIComponent(q):''));
+  $('#notel').innerHTML=n.length?n.map(x=>`<div class=row><b>${esc(x.title)}</b> <button onclick="api('notes/${x.id}',{m:'DELETE'}).then(renderTab)">✕</button><br><small>${esc(x.excerpt)}</small></div>`).join(''):'<div class=empty>노트가 없어요</div>'}
+ if(view=='workers'){if(document.activeElement?.closest('#wl'))return;const w=await api('workers');renderCtx();
+  $('#wl').innerHTML=w.length?w.map(x=>`<div class=row><b class=mono>${x.id}</b> <span class="pill ${x.status=='running'?'inv':''}">${esc(x.status)}</span> <small>${x.agent}${x.status=='running'?` · LightClaw 단계 남음 ${x.step_remaining}/${x.step_limit} (사용 ${x.steps||0})`:x.steps!=null?` · 종료 시 사용 ${x.steps}단계`:''}${x.queued?' · redirect '+x.queued+' 대기':''}${x.resumes?' · 재개 '+x.resumes:''}${x.target&&x.target!='web'?' → '+esc(x.target):''}</small>
+  ${x.status=='running'?`<br><button onclick="api('workers/${x.id}/cancel',{m:'POST'})">cancel</button><button onclick="redir('${x.id}')">redirect</button>`:''}
+  <div style="margin-top:6px">${esc(x.task).slice(0,120)}</div><div class=prog>${esc(x.status=='running'?x.progress:x.result).slice(-400)}</div></div>`).join(''):'<div class=empty>워커가 없어요</div>'}
+ if(view=='autos'){const a=await api('automations');renderCtx();
+  $('#al').innerHTML=a.length?a.map(x=>`<div class=row><b>${esc(x.name)}</b> <span class="pill ${x.enabled?'inv':''}">${x.enabled?'on':'off'}</span> <small>${x.agent} · ${x.at_hhmm?'daily '+x.at_hhmm:'every '+Math.round(x.every_sec/60)+'m'} · → ${esc(x.target||'web')}</small><br>
+  <small>next ${x.next_run?new Date(x.next_run*1000).toLocaleString():'-'} · ${esc(x.last_status||'')}</small><br>
+  <button onclick="aAct('${x.id}','run')">run now</button><button onclick="aAct('${x.id}','toggle')">${x.enabled?'disable':'enable'}</button><button onclick="aAct('${x.id}','delete')">✕</button></div>`).join(''):'<div class=empty>자동화가 없어요</div>'}}
+function renderAgents(){$('#agv').innerHTML=Object.entries(B.agents||{}).map(([k,a])=>`<div class=card><div class=ch><h4>${esc(k)}</h4>${k==agent.value?'<span class="pill inv">selected</span>':''}<span class=pill>${esc(a.mode||'auto')}</span></div>
+ <p>${esc(a.specialty||'')}</p><div class=tools>${(a.tools||[]).map(t=>`<span class=pill>${esc(t)}</span>`).join('')}</div>
+ ${a.persona?`<details><summary>persona</summary><div>${esc(a.persona)}</div></details>`:''}
+ <div class=act>${isAdmin?`<label>model<select onchange="setAgentModel('${esc(k)}',this.value)"><option value=auto>auto</option>${(B.models||[]).map(m=>`<option ${a.mode==m?'selected':''}>${esc(m)}</option>`).join('')}</select></label>`:''}<button class=p onclick="chatWith('${esc(k)}')">새 대화</button></div></div>`).join('')}
+async function setAgentModel(a,v){const r=await api('agent_models',{m:'POST',b:{[a]:v}});if(r.error)alert(r.error);B=await api('bootstrap');renderAgents()}
+async function chatWith(a){agent.value=a;syncAvatar();setView('chat');await newConv()}
+async function renderWeb(){const W=await api('websearch');if(W.error){$('#u_web').innerHTML=`<p class=err>${esc(W.error)}</p>`;return}
+ $('#u_web').innerHTML=`<p class=stat>이번 달 ${W.used_queries??'-'} / ${W.cap??'-'} 사용 · 남은 ${W.remaining??'-'}</p><table><tr><th>time (KST)</th><th>agent</th><th>ctx</th><th>model</th><th>query</th><th class=n>q</th><th>ok</th></tr>`+
+  (W.recent||[]).map(r=>`<tr><td>${kst(r.ts)}</td><td>${esc(r.agent||'—')}</td><td class=stat>${esc(r.ctx||'')}</td><td>${esc(shortM(r.model))}</td><td>${esc(r.query)}</td><td class=n>${r.queries??''}</td><td>${r.ok?'✓':`<span class=err title="${esc(r.err||'')}">✕</span>`}</td></tr>`).join('')+'</table>'}
+async function addPin(){const v=$('#pinv').value.trim();if(v){$('#pinv').value='';const r=await api('pins',{m:'POST',b:{body:v}});if(r.error)alert(r.error);renderTab()}}
+async function addNote(){await api('notes',{m:'POST',b:{title:$('#nt').value,body:$('#nb').value}});$('#nt').value='';$('#nb').value='';renderTab()}
+async function spawnW(){const t=$('#wt').value.trim();if(!t||!cur)return;$('#wt').value='';document.activeElement.blur();const r=await api('workers',{m:'POST',b:{conv:cur,agent:agent.value,task:t,target:$('#wtg').value.trim()||null,model:model.value=='auto'?null:model.value}});if(r.error)alert(r.error);renderTab()}
+async function redir(id){const t=prompt('워커에게 보낼 방향 수정');if(t)await api('workers/'+id+'/redirect',{m:'POST',b:{text:t}})}
+async function addAuto(){const ev=+$('#ae').value;const r=await api('automations',{m:'POST',b:{name:$('#an').value,prompt:$('#ap').value,agent:agent.value,conv:cur,at_hhmm:$('#at').value.trim()||null,every_sec:ev?ev*60:null,target:$('#atg').value.trim()||null,model:model.value=='auto'?null:model.value}});if(r.error)alert(r.error);renderTab()}
+async function aAct(id,a){await api('automations/'+id+'/'+a,{m:'POST'});renderTab()}
+const apiv=document.getElementById('apiv');
+async function openApi(){if(view!='settings')return setView('settings');renderApi()}
+async function refreshModels(){B=await api('bootstrap');const v=model.value;model.innerHTML='';model.add(new Option('auto','auto'));['low','mid','pro','max'].forEach(t=>model.add(new Option('티어 고정: '+t,'tier:'+t)));B.models.forEach(m=>model.add(new Option(m,m)));model.value=[...model.options].some(o=>o.value==v)?v:'auto'}
+const usd=x=>'$'+(+x||0).toFixed(x<0.01?5:3),kst=t=>t?new Date(t*1000).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}):'-';
+async function renderApi(){const P=await api('providers');
+ $('#provs').innerHTML=P.map(p=>`<div class=card id=pv_${p.id}><b>${esc(p.name)}</b> <span class=pill>${p.id}</span> <span class=pill>${p.type}</span>
+ <span class="pill ${p.key_set||p.type=='mock'||p.key_hint?'ok':'err'}">${p.type=='mock'?'no key needed':p.key_set?'key '+esc(p.key_hint):p.key_hint?esc(p.key_hint):'no key'}</span>
+ <span class=pill>${p.enabled?'enabled':'disabled'}</span> <span class=pill>this month ${usd(p.month_cost_usd)}${p.budget_usd!=null?' / '+usd(p.budget_usd):''}</span>
+ <div class=g><label>name<input data-f=name value="${esc(p.name)}"></label><label>base_url<input data-f=base_url value="${esc(p.base_url)}" ${p.type=='mock'?'disabled':''}></label>
+ <label>models (쉼표)<input data-f=models value="${esc(p.models.join(', '))}"></label><label>default model<input data-f=default_model value="${esc(p.default_model)}"></label>
+ <label>monthly budget USD (빈칸=무제한)<input data-f=budget_usd type=number step=0.01 value="${p.budget_usd??''}"></label>
+ <label>enabled<select data-f=enabled><option value=1 ${p.enabled?'selected':''}>yes</option><option value=0 ${p.enabled?'':'selected'}>no</option></select></label></div>
+ <button onclick="saveProv('${p.id}','${p.type}')">저장</button>
+ ${p.type=='mock'?'':`<input type=password autocomplete=new-password placeholder="${p.key_set?'새 키로 교체':'API 키 입력'}" id=k_${p.id} style="width:240px">
+ <button onclick="setKey('${p.id}')">${p.key_set?'키 교체':'키 저장'}</button>${p.key_set?`<button onclick="delKey('${p.id}')">키 삭제</button>`:''}`}
+ <button onclick="testProv('${p.id}')">Test</button>${p.id=='mock'?'':`<button onclick="delProv('${p.id}')">provider 삭제</button>`}
+ <span id=t_${p.id} class=stat></span></div>`).join('');
+ const U=await api('usage');
+ $('#usage').innerHTML=`<table><tr><th>day</th><th>provider</th><th>calls</th><th>in</th><th>out</th><th>avg ms</th><th>err</th><th>cost</th></tr>`+
+  U.daily.map(r=>`<tr><td>${r.day}</td><td>${r.provider}</td><td>${r.calls}</td><td>${r.in_tok}</td><td>${r.out_tok}</td><td>${r.avg_ms}</td><td>${r.errors}</td><td>${usd(r.cost_usd)}</td></tr>`).join('')+`</table>
+  <p class=stat>전체 누적 (provider/model)</p><table><tr><th>provider</th><th>model</th><th>calls</th><th>in</th><th>out</th><th>err</th><th>cost</th></tr>`+
+  U.per_provider.map(r=>`<tr><td>${r.provider}</td><td>${esc(r.model)}</td><td>${r.calls}</td><td>${r.in_tok}</td><td>${r.out_tok}</td><td>${r.errors}</td><td>${usd(r.cost_usd)}</td></tr>`).join('')+'</table>';
+ const PR=await api('prices');$('#prices').innerHTML=`<table><tr><th>model</th><th>input</th><th>output</th><th></th></tr>`+PR.map(r=>`<tr><td>${esc(r.model)}</td><td>${r.in_per_m}</td><td>${r.out_per_m}</td><td></td></tr>`).join('')+
+  `<tr><td><input id=pr_m placeholder=model></td><td><input id=pr_i type=number step=0.01 style=width:90px></td><td><input id=pr_o type=number step=0.01 style=width:90px></td><td><button onclick="setPrice()">저장</button></td></tr></table>`;
+ await renderExtra();
+ const A=await api('audit');$('#auditv').innerHTML='<table>'+A.slice(0,30).map(a=>`<tr><td>${kst(a.ts)}</td><td>${a.action}</td><td>${esc(a.provider)}</td><td class=stat>${esc(a.detail)}</td></tr>`).join('')+'</table>'}
+const usev=document.getElementById('usev');let uBucket='day';
+const fmtN=n=>{n=+n||0;return n>=1e6?(n/1e6).toFixed(2)+'M':n>=1e4?(n/1e3).toFixed(1)+'K':n.toLocaleString()};
+const kday=(d=new Date())=>new Date(d.getTime()+9*3600e3).toISOString().slice(0,10);
+const UCOL=['var(--c0)','var(--c1)','var(--c2)','var(--c3)','var(--c4)','var(--c5)','var(--c6)','var(--c7)'];
+function openUsage(){if(view!='usage')return setView('usage');if(!$('#u_from').value){const t=kday();$('#u_month').value=t.slice(0,7);$('#u_from').value=t.slice(0,8)+'01';$('#u_to').value=t}renderUsage()}
+function uMonth(){const m=$('#u_month').value;if(!m)return;const [y,mo]=m.split('-').map(Number);const last=new Date(Date.UTC(y,mo,0)).getUTCDate();
+ $('#u_from').value=m+'-01';const end=m+'-'+String(last).padStart(2,'0');$('#u_to').value=end>kday()?kday():end;renderUsage()}
+document.addEventListener('click',e=>{const b=e.target.closest('#u_bucket button');if(!b)return;uBucket=b.dataset.b;document.querySelectorAll('#u_bucket button').forEach(x=>x.classList.toggle('on',x==b));renderUsage()});
+function uBuckets(from,to,bk){const out=[];let d=new Date(from+'T00:00:00Z');const e=new Date(to+'T00:00:00Z');
+ if(bk=='week'){const wd=(d.getUTCDay()+6)%7;d=new Date(d.getTime()-wd*864e5)}
+ while(d<=e){const s=d.toISOString().slice(0,10);out.push(bk=='month'?s.slice(0,7):s);
+  if(bk=='day')d=new Date(d.getTime()+864e5);else if(bk=='week')d=new Date(d.getTime()+7*864e5);else d=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1))}
+ return [...new Set(out)]}
+async function renderUsage(){const g=$('#u_group').value,met=$('#u_metric').value,kind=$('#u_kind').value;
+ const D=await api(`usage/dashboard?from=${$('#u_from').value}&to=${$('#u_to').value}&group=${g}&bucket=${uBucket}`);
+ if(D.error){$('#u_cards').innerHTML=`<div class=err>${esc(D.error)}</div>`;return}
+ const S=D.summary,W=D.web_search;$('#u_gname').textContent=g;
+ $('#u_cards').innerHTML=[['Total tokens',fmtN(S.in_tok+S.out_tok),`${S.calls} API calls${S.errors?' · '+S.errors+' errors':''}`],
+  ['Input tokens',fmtN(S.in_tok),S.cached_tok?fmtN(S.cached_tok)+' cached':'cached 0'],['Output tokens',fmtN(S.out_tok),'incl. thinking'],
+  ['Est. cost',usd(S.cost_usd),'단가표 기준 추정 (USD)'],
+  ['Web searches',`${S.search_queries}`,`이번 달 ${W.used_queries} / ${W.cap} 사용 · 남은 ${W.remaining} (무료 ${W.free_allowance}의 90%에서 정지)`]]
+  .map(c=>`<div class=ucard><div class=k>${c[0]}</div><div class=v>${c[1]}</div><div class=s>${esc(c[2])}</div></div>`).join('');
+ const bs=uBuckets(D.from,D.to,uBucket),keys=[...new Set(D.by_key.map(r=>r.k))];const top=keys.slice(0,7),other=keys.length>7;
+ const ks=other?[...top,'other']:top,val={};D.series.forEach(r=>{const k=top.includes(r.k)?r.k:'other';val[r.b+'|'+k]=(val[r.b+'|'+k]||0)+(+r[met]||0)});
+ const stack=bs.map(b=>{let acc=0;return ks.map(k=>{const y0=acc;acc+=val[b+'|'+k]||0;return [y0,acc,val[b+'|'+k]||0]})});
+ const totals=stack.map(s=>s.length?s[s.length-1][1]:0),mx=Math.max(1e-9,...totals,...stack.flat().map(x=>x[2]));
+ const top_=kind=='area'?Math.max(1e-9,...totals):mx,Wd=1000,Hh=260,pl=52,pb=22,pt=8,iw=Wd-pl-8,ih=Hh-pb-pt;
+ const X=i=>pl+(bs.length<2?iw/2:i*iw/(bs.length-1)),Y=v=>pt+ih-(v/top_)*ih;
+ let svg='';for(let i=0;i<=4;i++){const v=top_*i/4,y=Y(v);svg+=`<line x1=${pl} x2=${Wd-8} y1=${y} y2=${y} stroke="var(--line)" stroke-width=1 vector-effect=non-scaling-stroke></line><text x=${pl-6} y=${y+4} text-anchor=end font-size=11 fill="var(--mute)">${met=='cost_usd'?'$'+v.toFixed(v<1?3:2):fmtN(Math.round(v))}</text>`}
+ const step=Math.max(1,Math.ceil(bs.length/10));bs.forEach((b,i)=>{if(i%step==0||i==bs.length-1)svg+=`<text x=${X(i)} y=${Hh-5} text-anchor=middle font-size=11 fill="var(--mute)">${uBucket=='month'?b:b.slice(5)}</text>`});
+ ks.forEach((k,j)=>{const c=UCOL[j%UCOL.length];
+  if(kind=='area'){const up=bs.map((b,i)=>`${X(i)},${Y(stack[i][j][1])}`),dn=bs.map((b,i)=>`${X(i)},${Y(stack[i][j][0])}`).reverse();
+   svg+=`<polygon points="${up.concat(dn).join(' ')}" fill="${c}" fill-opacity=.35 stroke=none></polygon><polyline points="${up.join(' ')}" fill=none stroke="${c}" stroke-width=2 vector-effect=non-scaling-stroke></polyline>`}
+  else svg+=`<polyline points="${bs.map((b,i)=>`${X(i)},${Y(stack[i][j][2])}`).join(' ')}" fill=none stroke="${c}" stroke-width=2${j%2?' stroke-dasharray="6 4"':''} vector-effect=non-scaling-stroke></polyline>`;
+  bs.forEach((b,i)=>{const v=stack[i][j][2];if(v)svg+=`<circle cx=${X(i)} cy=${Y(kind=='area'?stack[i][j][1]:v)} r=2.5 fill="${c}"><title>${b} · ${esc(k)}: ${met=='cost_usd'?usd(v):v.toLocaleString()}</title></circle>`})});
+ if(!D.series.length)svg+=`<text x=500 y=130 text-anchor=middle font-size=14 fill="var(--mute)">이 기간에 기록된 사용량이 없어요</text>`;
+ $('#u_svg').innerHTML=svg;$('#u_leg').innerHTML=ks.map((k,j)=>`<span><i style="background:${UCOL[j%UCOL.length]}"></i>${esc(k)}</span>`).join('');
+ $('#u_note').textContent=`기록 시작: ${D.first_logged?kst(D.first_logged):'-'} (이전 사용량은 기록이 없어 표시하지 않아요). agent 열은 2026-11-21부터 기록돼요. 비용은 호출 시점 단가표로 계산한 추정치예요. 웹 검색 한도는 미국 태평양시 기준 월별로 세요.`;
+ $('#u_keys').innerHTML=`<table><tr><th>${esc(g)}</th><th class=n>calls</th><th class=n>in</th><th class=n>out</th><th class=n>cost</th></tr>`+D.by_key.map(r=>`<tr><td>${esc(r.k)}</td><td class=n>${r.calls}</td><td class=n>${(+r.in_tok).toLocaleString()}</td><td class=n>${(+r.out_tok).toLocaleString()}</td><td class=n>${usd(r.cost_usd)}</td></tr>`).join('')+'</table>';
+ $('#u_events').innerHTML=`<table><tr><th>time (KST)</th><th>agent</th><th>model</th><th>purpose</th><th class=n>in</th><th class=n>out</th><th class=n>cached</th><th class=n>cost</th><th>search</th><th class=n>ms</th></tr>`+
+  D.events.map(e=>`<tr class="${e.ok?'':'err'}"><td>${kst(e.ts)}</td><td>${esc(e.agent||'—')}</td><td>${esc(e.model)}</td><td class=stat>${esc(e.purpose||'chat')}</td><td class=n>${(+e.in_tok).toLocaleString()}</td><td class=n>${(+e.out_tok).toLocaleString()}</td><td class=n>${e.cached_tok?(+e.cached_tok).toLocaleString():'—'}</td><td class=n>${usd(e.cost_usd)}</td><td>${e.purpose=='web_search'?'🔎 yes':''}</td><td class=n>${e.latency_ms??''}</td></tr>`).join('')+'</table>';renderWeb()}
+const lines=a=>(a||[]).join('\n'),unl=t=>t.split(/[\n,]/).map(x=>x.trim()).filter(Boolean);
+async function renderExtra(){
+ const R=await api('routing'),c=R.config,T=await api('tiers');
+ const tsel0=(t,i,cur)=>`<select data-tt=${t} data-ti=${i}>${i?'<option value="">(fallback 없음)</option>':''}${(T.models||[]).map(m=>`<option ${m==cur?'selected':''}>${esc(m)}</option>`).join('')}${cur&&!(T.models||[]).includes(cur)?`<option selected value="${esc(cur)}">${esc(cur)} (사용 불가)</option>`:''}</select>`;
+ const tsel=(t,i,cur)=>`<span class=mp data-cur="${esc(cur||'')}" data-none=${i?1:0}><input type=hidden data-tt=${t} data-ti=${i} value="${esc(cur||'')}"><select></select><select></select><select></select><select></select></span>`;
+ MT=mtree([...new Set([...(T.models||[]),...(T.catalog||[]),...Object.values(T.tiers||{}).flat()])]);
+ $('#routev').innerHTML=`<div class=card><h4 style="margin:0 0 6px">모델 티어 <span class=stat>low → mid → pro → max · 실패하면 한 단계 위로</span></h4><div class=g>${TIERS.map(t=>{const v=T.tiers[t]||[];return `<label><b>${t}</b> <span class=stat>${TIER_KO[t]}</span>${tsel(t,0,v[0])}${tsel(t,1,v[1]||'')}</label>`}).join('')}</div>
+  <p class=stat>목록 = 키가 등록된 provider의 모델. DeepSeek·OpenRouter(muse-ember) 등은 API keys에서 키 넣고 모델 추가하면 여기 나와요.</p><button onclick="saveTiers()">티어 저장</button> <button onclick="refreshCatalog()">모델 목록 새로고침</button> <span id=t_out class=stat></span></div>
+ <div class=card><div class=g>
+  <label>fallback<input id=r_fb value="${esc((c.fallback||[]).join(', '))}"></label><label>cheap (요약/기억용)<input id=r_cheap value="${esc(c.cheap)}"></label>
+  <label>short_chars<input id=r_sc type=number value="${c.short_chars}"></label><label>long_chars<input id=r_lc type=number value="${c.long_chars}"></label>
+  <label>애매할 때 low에게 난이도 묻기<select id=r_cls><option value=1 ${c.classifier.enabled?'selected':''}>on</option><option value=0 ${c.classifier.enabled?'':'selected'}>off</option></select></label>
+  <label>난이도 판정 timeout(ms)<input id=r_clt type=number value="${c.classifier.timeout_ms}"></label></div>
+  <p class=stat>에이전트별 모델 · auto = 규칙으로 low/mid/pro 자동 선택, max는 명시 요청 시만 (모델 오류·빈 답·가드레일 정지 시 한 단계 위로)</p><div class=g>${Object.keys(R.agent_models||{}).map(a=>`<label>${esc(a)}<select data-am=${esc(a)}><option value=auto>auto</option>${B.models.map(m=>`<option ${R.agent_models[a]==m?'selected':''}>${esc(m)}</option>`).join('')}</select></label>`).join('')}</div>
+  <p class=stat>사용 가능: ${esc(B.models.join(', '))}</p><button onclick="saveRouting()">저장</button> <input id=r_try placeholder="분류 테스트 문장" style="width:260px"><button onclick="tryRoute()">분류</button> <span id=r_out class=stat></span>
+  <table style="margin-top:6px"><tr><th>time</th><th>tier</th><th>reason</th><th>model</th><th>fallback</th></tr>${R.log.slice(0,10).map(l=>`<tr><td>${kst(l.ts)}</td><td>${l.tier}</td><td class=stat>${esc(l.reason)}</td><td>${esc(l.chosen)}</td><td class=stat>${esc(l.fallback||'')}</td></tr>`).join('')}</table></div>`;
+ document.querySelectorAll('#routev .mp').forEach(mpInit);
+ const M=await api('settings/memory'),S=await api('state');
+ $('#memv').innerHTML=`<div class=card>벡터 검색: <b class=${S.vectors?'ok':'err'}>${S.vectors?'ready (로컬 임베딩)':'loading/FTS 대체'}</b>
+  <div class=g><label>대화 자동 기억<select id=m_auto><option value=1 ${M.settings.auto?'selected':''}>on</option><option value=0 ${M.settings.auto?'':'selected'}>off</option></select></label>
+  <label>유휴 후 실행(초)<input id=m_idle type=number value="${M.settings.idle_sec}"></label><label>최소 새 메시지<input id=m_min type=number value="${M.settings.min_new}"></label></div>
+  <button onclick="saveMem()">저장</button> <button onclick="convJob('summarize')">현재 대화 요약 지금</button> <button onclick="convJob('memorize')">현재 대화 기억 저장 지금</button> <span id=m_out class=stat></span></div>`;
+ const O=await api('settings/outreach'),o=O.settings;
+ $('#outv').innerHTML=`<div class=card><div class=g><label>enabled<select id=o_en><option value=1 ${o.enabled?'selected':''}>on</option><option value=0 ${o.enabled?'':'selected'}>off</option></select></label>
+  <label>조용한 시간 시작<input id=o_qs value="${esc(o.quiet_start)}"></label><label>끝<input id=o_qe value="${esc(o.quiet_end)}"></label><label>시간당 최대<input id=o_rate type=number value="${o.rate_per_hour}"></label></div>
+  <button onclick="saveOut()">저장</button> ${O.quiet_now?'<span class=pill>지금 조용한 시간</span>':''} <input id=o_tg placeholder="target" style="width:220px"><input id=o_tx placeholder="테스트 메시지" style="width:200px"><button onclick="sendOut()">보내기(큐)</button>
+  <table style="margin-top:6px"><tr><th>time</th><th>target</th><th>text</th><th>status</th><th>err</th></tr>${O.outbox.slice(0,10).map(m=>`<tr><td>${kst(m.ts)}</td><td>${esc(m.target)}</td><td class=stat>${esc(m.text)}</td><td>${m.status}${m.status=='queued'?` <button onclick="api('outbox/${m.id}/cancel',{m:'POST'}).then(renderApi)">cancel</button>`:''}</td><td class=stat>${esc(m.err||'')}</td></tr>`).join('')}</table></div>`;
+ const I=await api('integrations');
+ $('#discv').innerHTML=I.filter(x=>x.kind=='discord').map(x=>`<div class=card id=ig_${x.id.replace(':','_')}><b>${esc(x.agent)}</b> <span class=pill>${x.secret_set?'token '+esc(x.secret_hint):'no token'}</span> <span class=pill>${x.enabled?'enabled':'disabled'}</span> <span class=stat>${esc(x.status)}</span>
+  <div class=g><label>enabled<select data-f=enabled><option value=1 ${x.enabled?'selected':''}>yes</option><option value=0 ${x.enabled?'':'selected'}>no</option></select></label>
+  <label>허용 사용자 ID (줄/쉼표)<textarea data-f=allowed_users rows=2>${esc(lines(x.config.allowed_users))}</textarea></label><label>허용 채널 ID<textarea data-f=allowed_channels rows=2>${esc(lines(x.config.allowed_channels))}</textarea></label></div>
+  <button onclick="saveDisc('${x.id}')">저장</button> <input type=password autocomplete=new-password placeholder="${x.secret_set?'새 토큰으로 교체':'봇 토큰'}" id=dt_${x.id.replace(':','_')} style="width:240px"><button onclick="setSecret('${x.id}','secret','dt_${x.id.replace(':','_')}')">토큰 저장</button>${x.secret_set?`<button onclick="delSecret('${x.id}','secret')">토큰 삭제</button>`:''}</div>`).join('');
+ const im=I.find(x=>x.id=='imessage');if(im){const hs=Object.entries(im.config.handles||{}).map(([h,a])=>h+'='+a).join('\n');
+ $('#imv').innerHTML=`<div class=card><span class=pill>${im.enabled?'enabled':'disabled'}</span> <span class=pill>password ${im.secret_set?esc(im.secret_hint):'unset'}</span> <span class=pill>webhook secret ${im.secret2_set?'set':'unset'}</span> <span class=stat>${esc(im.status)}</span>
+  <div class=g><label>enabled<select id=im_en><option value=1 ${im.enabled?'selected':''}>yes</option><option value=0 ${im.enabled?'':'selected'}>no</option></select></label>
+  <label>BlueBubbles server URL<input id=im_url value="${esc(im.config.server_url||'')}" placeholder="http://100.x.y.z:1234"></label>
+  <label>handle=agent (줄마다, 허용 목록)<textarea id=im_h rows=3>${esc(hs)}</textarea></label><label>send method<select id=im_m><option ${im.config.method!='private-api'?'selected':''}>apple-script</option><option ${im.config.method=='private-api'?'selected':''}>private-api</option></select></label></div>
+  <button onclick="saveIm()">저장</button> <input type=password autocomplete=new-password id=im_pw placeholder="server password" style="width:170px"><button onclick="setSecret('imessage','secret','im_pw')">저장</button>
+  <input type=password autocomplete=new-password id=im_ws placeholder="webhook secret (직접 정해서 입력)" style="width:220px"><button onclick="setSecret('imessage','secret2','im_ws')">저장</button>
+  <button onclick="testIm()">Ping</button> <span id=im_out class=stat></span>
+  <p class=stat>BlueBubbles 웹훅 URL: http://127.0.0.1:7730/hooks/bluebubbles?secret=&lt;webhook secret&gt; (이벤트: New Messages)</p></div>`}
+ const gm=I.find(x=>x.id=='gmail');if(gm){$('#gmv').innerHTML=`<div class=card><span class=pill>${gm.enabled?'enabled':'disabled'}</span> <span class=pill>app password ${gm.secret_set?esc(gm.secret_hint):'unset'}</span> <span class=stat>${esc(gm.status)}</span>
+  <div class=g><label>enabled<select id=gm_en><option value=1 ${gm.enabled?'selected':''}>yes</option><option value=0 ${gm.enabled?'':'selected'}>no</option></select></label>
+  <label>Gmail 주소<input id=gm_addr value="${esc(gm.config.address||'')}" placeholder="you@example.com"></label></div>
+  <button onclick="saveGm()">저장</button> <input type=password autocomplete=new-password id=gm_pw placeholder="${gm.secret_set?'새 앱 비밀번호로 교체':'앱 비밀번호 16자리'}" style="width:200px"><button onclick="setSecret('gmail','secret','gm_pw')">저장</button>${gm.secret_set?`<button onclick="delSecret('gmail','secret')">삭제</button>`:''}
+  <button onclick="testGm()">로그인 테스트</button> <span id=gm_out class=stat></span>
+  <p class=stat>Google 계정 → 보안 → 2단계 인증 켜기 → '앱 비밀번호'에서 새로 만든 16자리를 붙여 넣으세요(공백 무시). 보내기는 매번 선생님 확인이 필요합니다.</p></div>`}}
+let MT={};
+function mparts(ref){const i=ref.indexOf('/'),p=ref.slice(0,i),id=ref.slice(i+1),m=id.match(/^([^\d]*?)-?(\d+)(?:\.(\d+))?(.*)$/);
+ if(!m||!m[1])return [p,id,'-','(기본)'];const fam=m[1]+'-'+m[2],ver=m[2]+(m[3]!=null?'.'+m[3]:''),rest=m[4].replace(/^[-_.]/,'')||'(기본)';return [p,fam,ver,rest]}
+function mtree(list){const t={};list.filter(r=>r&&r.includes('/')).forEach(r=>{const [p,f,v,x]=mparts(r);((((t[p]??={})[f]??={})[v]??={})[x]=r)});return t}
+function mpInit(el){const h=el.querySelector('input'),S=[...el.querySelectorAll('select')],none=el.dataset.none=='1',cur=el.dataset.cur;let path=cur?mparts(cur):[];
+ const fill=from=>{let node=MT;for(let l=0;l<4;l++){const s=S[l];
+  if(l>=from){const keys=node&&typeof node=='object'?Object.keys(node).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})):[];
+   s.innerHTML=(l==0&&none?'<option value="">(fallback 없음)</option>':'')+keys.map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join('');
+   s.value=(path[l]!=null&&(keys.includes(path[l])||(l==0&&none&&path[l]==='')))?path[l]:(l==0&&none&&!path.length?'':keys[0]||'');path[l]=s.value}
+  node=(node&&typeof node=='object'&&s.value)?node[s.value]:null;s.style.display=(l>0&&!S[0].value)?'none':''}
+  h.value=typeof node=='string'?node:''};
+ S.forEach((s,l)=>s.onchange=()=>{path=path.slice(0,l);path[l]=s.value;fill(l+1)});fill(0)}
+async function refreshCatalog(){$('#t_out').textContent='불러오는 중…';const r=await api('tiers?refresh=1');$('#t_out').textContent=r.error?r.error:`${(r.catalog||[]).length}개 모델`;renderExtra()}
+async function saveTiers(){const b={};TIERS.forEach(t=>{b[t]=[...document.querySelectorAll(`[data-tt=${t}]`)].sort((x,y)=>x.dataset.ti-y.dataset.ti).map(x=>x.value).filter((v,i,a)=>v&&a.indexOf(v)==i)});
+ const r=await api('tiers',{m:'PUT',b});if(r.error)return alert(r.error);$('#t_out').textContent='저장됨';B=await api('bootstrap');renderApi()}
+async function saveRouting(){
+ const r=await api('routing',{m:'POST',b:{fallback:unl($('#r_fb').value),cheap:$('#r_cheap').value.trim(),short_chars:+$('#r_sc').value,long_chars:+$('#r_lc').value,
+  classifier:{enabled:$('#r_cls').value=='1',timeout_ms:+$('#r_clt').value}}});if(r.error)return alert(r.error);
+ const am={};document.querySelectorAll('[data-am]').forEach(s=>am[s.dataset.am]=s.value);const r2=await api('agent_models',{m:'POST',b:am});if(r2.error)alert(r2.error);B=await api('bootstrap');renderApi()}
+async function tryRoute(){const r=await api('routing?classify='+encodeURIComponent($('#r_try').value));$('#r_out').textContent=`${r.tier}${r.ambiguous?' (애매 → 실제 대화에선 low가 난이도 판정)':''} · ${r.reason} → ${r.candidates.map(shortM).join(' → ')}`}
+async function saveMem(){await api('settings/memory',{m:'POST',b:{auto:$('#m_auto').value=='1',idle_sec:+$('#m_idle').value,min_new:+$('#m_min').value}});renderApi()}
+async function convJob(j){if(!cur)return;$('#m_out').textContent='…';const r=await api('convs/'+cur+'/job/'+j,{m:'POST'});$('#m_out').textContent=JSON.stringify(r).slice(0,200)}
+async function saveOut(){const r=await api('settings/outreach',{m:'POST',b:{enabled:$('#o_en').value=='1',quiet_start:$('#o_qs').value,quiet_end:$('#o_qe').value,rate_per_hour:+$('#o_rate').value}});if(r.error)alert(r.error);renderApi()}
+async function sendOut(){const r=await api('outbox',{m:'POST',b:{target:$('#o_tg').value,text:$('#o_tx').value}});if(r.error)alert(r.error);renderApi()}
+async function saveDisc(id){const c=document.getElementById('ig_'+id.replace(':','_')),g=f=>c.querySelector(`[data-f=${f}]`).value;
+ const r=await api('integrations/'+id,{m:'POST',b:{enabled:g('enabled')=='1',config:{allowed_users:unl(g('allowed_users')),allowed_channels:unl(g('allowed_channels'))}}});if(r.error)alert(r.error);setTimeout(renderApi,1500)}
+async function setSecret(id,which,inp){const i=document.getElementById(inp),v=i.value.trim();i.value='';if(!v)return;const r=await api('integrations/'+id+'/'+which,{m:'POST',b:{value:v}});if(r.error)alert(r.error);setTimeout(renderApi,800)}
+async function delSecret(id,which){if(confirm('삭제할까요?')){await api('integrations/'+id+'/'+which,{m:'DELETE'});renderApi()}}
+async function saveIm(){const handles={};$('#im_h').value.split('\n').forEach(l=>{const[h,a]=l.split('=').map(x=>(x||'').trim());if(h&&a)handles[h]=a});
+ const r=await api('integrations/imessage',{m:'POST',b:{enabled:$('#im_en').value=='1',config:{server_url:$('#im_url').value.trim(),handles,method:$('#im_m').value}}});if(r.error)alert(r.error);renderApi()}
+async function saveGm(){const r=await api('integrations/gmail',{m:'POST',b:{enabled:$('#gm_en').value=='1',config:{address:$('#gm_addr').value.trim()}}});if(r.error)alert(r.error);renderApi()}
+async function testGm(){$('#gm_out').textContent='…';const r=await api('integrations/gmail/test',{m:'POST'});$('#gm_out').textContent=(r.ok?'OK ':'FAIL ')+(r.ms||0)+'ms · '+(r.detail||r.error||'')}
+async function testIm(){$('#im_out').textContent='…';const r=await api('integrations/imessage/test',{m:'POST'});$('#im_out').textContent=(r.ok?'OK ':'FAIL ')+r.ms+'ms · '+r.detail}
+async function saveProv(id,type){const c=document.getElementById('pv_'+id),d={id,type};c.querySelectorAll('[data-f]').forEach(i=>d[i.dataset.f]=i.value);d.enabled=d.enabled=='1';
+ const r=await api('providers',{m:'POST',b:d});if(r.error)alert(r.error);renderApi()}
+async function setKey(id){const i=document.getElementById('k_'+id),k=i.value.trim();i.value='';if(!k)return;const r=await api('providers/'+id+'/key',{m:'POST',b:{key:k}});if(r.error)alert(r.error);renderApi()}
+async function delKey(id){if(confirm(id+' 키를 삭제할까요?')){await api('providers/'+id+'/key',{m:'DELETE'});renderApi()}}
+async function delProv(id){if(confirm(id+' provider를 삭제할까요? (키도 같이 삭제)')){const r=await api('providers/'+id,{m:'DELETE'});if(r.error)alert(r.error);renderApi()}}
+async function testProv(id){const t=document.getElementById('t_'+id);t.textContent='testing…';const r=await api('providers/'+id+'/test',{m:'POST'});
+ t.innerHTML=r.error?`<span class=err>${esc(r.error)}</span>`:`<span class=${r.ok?'ok':'err'}>${r.ok?'OK':'FAIL'}</span> ${r.ms}ms · ${esc(r.detail)}${r.models?' · '+esc(r.models.slice(0,8).join(', ')):''}`}
+async function addProv(){const r=await api('providers',{m:'POST',b:{id:$('#np_id').value,name:$('#np_name').value||$('#np_id').value,type:$('#np_type').value,base_url:$('#np_base').value,models:$('#np_models').value,enabled:true}});if(r.error)alert(r.error);renderApi()}
+async function setPrice(){const r=await api('prices',{m:'POST',b:{model:$('#pr_m').value,in_per_m:+$('#pr_i').value,out_per_m:+$('#pr_o').value}});if(r.error)alert(r.error);renderApi()}
+boot();
+</script></body></html>
